@@ -1,72 +1,68 @@
 # packet-tracer-vlans-subnetting-27
 
-Laboratório de segmentação lógica em Camada 2 (VLANs) com sub-redes `/27` e DHCP no Cisco Packet Tracer.
+Projeto prático em evolução contínua de uma rede corporativa segmentada por setores, desenvolvido integralmente pela interface gráfica do **Cisco Packet Tracer**.
 
-## 1. Arquitetura Lógica
+## Arquivos do repositório
 
-* **Equipamentos:** 4 switches **Cisco Catalyst 2950-24** (1 por setor), 80 PCs, 8 servidores e 8 impressoras (24 dispositivos por switch / 96 no total).
-* **Divisão de VLANs (em todos os switches):**
-  * **VLAN 1 (`default`):** portas `FastEthernet0/1` a `0/12` (10 PCs + 1 impressora + 1 servidor).
-  * **VLAN 2 (`VLAN2`):** portas `FastEthernet0/13` a `0/24` (10 PCs + 1 impressora + 1 servidor).
-* **Escopo:** isolamento em Camada 2 dentro de cada switch, sem enlaces *trunk* e sem roteamento inter-VLAN.
+* **`2.pkt`** — **Versão atual (v2):** topologia em estrela com 5 switches `2960-24TT`, VLANs `10`–`40`, enlaces `Trunk` e DHCP com gateway reservado.
+* **`1.pkt`** — **Versão inicial (v1):** mantida para histórico e comparação da evolução (4 switches `2950-24` isolados com 2 VLANs por setor).
 
-## 2. Cálculo CIDR `/27`
+## Evolução do projeto (v1 → v2)
 
-* **Máscara:** `255.255.255.224` (`/27`)
-* **Tamanho do bloco:** 32 endereços (salto de 32 no último octeto)
-* **Hosts utilizáveis por sub-rede:** 30
+| Aspecto | Versão inicial (`1.pkt` — v1) | Versão atual (`2.pkt` — v2) |
+| :--- | :--- | :--- |
+| **Switches** | 4 switches Catalyst `2950-24` (1 por setor) | 5 switches Catalyst `2960-24TT` (4 de setor + `Switch0` central) |
+| **Topologia** | Setores independentes | Topologia em estrela com enlaces `Trunk` até o `Switch0` |
+| **Dispositivos finais** | 80 PCs, 8 servidores e 8 impressoras (96 no total) | 80 PCs, 4 servidores DHCP e 4 impressoras (88 no total) |
+| **Segmentação (VLANs)** | 2 VLANs por setor (`VLAN 1` e `VLAN 2`, 12 portas cada) | 1 VLAN dedicada por setor (`VLAN 10`, `20`, `30` e `40`) |
+| **DHCP e Gateway** | Servidor DHCP apontado como gateway | 1º IP útil reservado para futuro gateway (L3) e 2º IP fixo no servidor DHCP |
 
-## 3. Plano de Endereçamento por Setor
+## Estrutura dos setores e endereçamento (`/27` — `255.255.255.224`)
 
-| Setor | Switch | Bloco `/27` | Broadcast | Modo | VLAN 1 (`Fa0/1`–`0/12`) | VLAN 2 (`Fa0/13`–`0/24`) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Engenharia** | `Switch2` | `192.168.0.0/27` | `.31` | Estático | `Server2` `.1` (`Fa0/11`), `Printer7` `.2` (`Fa0/12`), PCs `.3`–`.12` (`Fa0/1`–`0/10`) | `Server3` `.13` (`Fa0/23`), `Printer6` `.14` (`Fa0/24`), PCs `.15`–`.24` (`Fa0/13`–`0/22`) |
-| **TI Interno** | `Switch0` | `192.168.0.32/27` | `.63` | Estático | `Server0` `.33` (`Fa0/11`), `Printer0` `.34` (`Fa0/12`), PCs `.35`–`.44` (`Fa0/1`–`0/10`) | `Server1` `.45` (`Fa0/23`), `Printer1` `.46` (`Fa0/24`), PCs `.47`–`.56` (`Fa0/13`–`0/22`) |
-| **Compras** | `Switch3` | `192.168.0.64/27` | `.95` | DHCP | `Server6` `.65` (`Fa0/1`), `Printer5` (`Fa0/2`) + 10 PCs (`Fa0/3`–`0/12`) | `Server7` `.77` (`Fa0/13`), `Printer4` (`Fa0/14`) + 10 PCs (`Fa0/15`–`0/24`) |
-| **Infraestrutura** | `Switch1` | `192.168.0.96/27` | `.127` | DHCP | `Server4` `.97` (`Fa0/11`), `Printer2` (`Fa0/12`) + 10 PCs (`Fa0/1`–`0/10`) | `Server5` `.109` (`Fa0/23`), `Printer3` (`Fa0/24`) + 10 PCs (`Fa0/13`–`0/22`) |
+Cada setor possui 20 PCs, 1 impressora e 1 servidor DHCP dedicado, com `Maximum Number of Users: 28` nos pools dinâmicos.
 
-> Nota: no `Switch0`, a porta `Fa0/13` também possui `switchport mode access` declarado explicitamente; as demais portas de VLAN 2 usam `switchport access vlan 2`.
+| Setor | VLAN | Switch / Servidor | Sub-rede | Gateway reservado (L3) | IP do Servidor DHCP | Faixa dinâmica (DHCP) | Broadcast |
+| :--- | :---: | :--- | :--- | :---: | :---: | :--- | :---: |
+| **Engenharia** | `10` (`VLAN10`) | `Switch2` / `Server2` | `192.168.0.0/27` | `192.168.0.1` | `192.168.0.2` | `192.168.0.3` – `.30` | `192.168.0.31` |
+| **TI Interno** | `20` (`VLAN20`) | `Switch4` / `Server0` | `192.168.0.32/27` | `192.168.0.33` | `192.168.0.34` | `192.168.0.35` – `.62` | `192.168.0.63` |
+| **Compras** | `30` (`VLAN30`) | `Switch3` / `Server6` | `192.168.0.64/27` | `192.168.0.65` | `192.168.0.66` | `192.168.0.67` – `.94` | `192.168.0.95` |
+| **Infraestrutura** | `40` (`VLAN40`) | `Switch5` / `Server1` | `192.168.0.96/27` | `192.168.0.97` | `192.168.0.98` | `192.168.0.99` – `.126` | `192.168.0.127` |
 
-## 4. Configuração DHCP (Compras e Infraestrutura)
+## Configuração de portas (Camada 2)
 
-Cada VLAN possui um servidor dedicado com IP fixo e pool dimensionado para os 11 clientes dinâmicos (10 PCs + 1 impressora), evitando conflito com o IP do próprio servidor:
+* **Switches dos setores (`Switch2`, `Switch4`, `Switch3`, `Switch5`):**
+  * `FastEthernet0/1` a `FastEthernet0/23`: modo **Access** na VLAN correspondente ao setor (`10`, `20`, `30` ou `40`).
+  * `FastEthernet0/24`: modo **Trunk** conectada ao switch central (`Switch0`).
+* **Switch central (`Switch0`):**
+  * VLANs `10`, `20`, `30` e `40` criadas no `VLAN Database`.
+  * `FastEthernet0/2` a `FastEthernet0/5`: modo **Trunk** (`1-1005` liberadas) interligando os quatro setores.
 
-| Setor / VLAN | Servidor | IP Fixo | Máscara | Faixa do Pool (11 clientes) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Compras / VLAN 1** | `Server6` | `192.168.0.65` | `255.255.255.224` | `192.168.0.66` – `192.168.0.76` |
-| **Compras / VLAN 2** | `Server7` | `192.168.0.77` | `255.255.255.224` | `192.168.0.78` – `192.168.0.88` |
-| **Infraestrutura / VLAN 1** | `Server4` | `192.168.0.97` | `255.255.255.224` | `192.168.0.98` – `192.168.0.108` |
-| **Infraestrutura / VLAN 2** | `Server5` | `192.168.0.109` | `255.255.255.224` | `192.168.0.110` – `192.168.0.120` |
+## Evidências visuais (v2)
 
-No Packet Tracer, tanto o `serverPool` quanto o pool associado à VLAN devem ficar alinhados com o mesmo `Start IP` e limite de usuários para que as máquinas não recebam IPs fora da faixa da própria VLAN.
+### 1. Topologia completa em estrela
+![Topologia completa](01-topologia-completa.png)
 
-## 5. Verificação e Persistência
+### 2. VLANs configuradas no switch central (`Switch0`)
+![VLANs no switch central](02-vlans-switch-central.png)
 
-* **Portas e VLANs nos switches:** execute `show vlan brief` e confirme `Fa0/1`–`0/12` na `VLAN 1` e `Fa0/13`–`0/24` na `VLAN 2`.
-* **Conectividade (ICMP / Simulation Mode):** o `ping` deve responder entre dispositivos da mesma VLAN no mesmo switch e falhar entre `VLAN 1` e `VLAN 2`.
-* **DHCP:** confirme em cada estação de **Compras** e **Infraestrutura** o recebimento automático de IP dentro da faixa do respectivo servidor.
-* **Persistência na NVRAM:** antes de encerrar, execute `write memory` (ou `copy running-config startup-config`) em cada switch para gravar as alterações na `startup-config`.
+### 3. Exemplo de servidor DHCP (`Server2` — Engenharia)
+Serviço ativo (`On`), gateway `192.168.0.1` reservado, início do pool em `.3` e máscara `/27` para até `28` hosts.
+![Servidor DHCP Engenharia](03-servidor-dhcp-engenharia.png)
 
-## 6. Evidências
+### 4. Exemplo de cliente recebendo IP via DHCP (`PC4(2)` — Engenharia)
+![Cliente DHCP PC4(2)](04-cliente-dhcp-pc4.png)
 
-### Topologia geral
-![Topologia do laboratório](topologia.png)
+## Testes e validação
 
-### Portas e banco de VLANs
-![Portas e VLANs no Switch2](switch2-portas-vlan.png)
-![Banco de VLANs no Switch3](switch3-vlan-database.png)
+Testes realizados com a ferramenta **Add Simple PDU** no modo **Realtime**:
 
-### Servidores DHCP (Compras)
-![Configuração DHCP - Server6](compras-dhcp-server6.png)
-![Configuração DHCP - Server7](compras-dhcp-server7.png)
+* **Dentro do mesmo setor** (PC ↔ Servidor DHCP e PC ↔ PC): **`Successful`** nos quatro setores.
+* **Entre setores diferentes**: **`Failed`**, confirmando o isolamento intencional em Camada 2 (o `2960-24TT` não realiza roteamento entre VLANs e os gateways `.1`, `.33`, `.65` e `.97` ficam reservados para a próxima etapa).
 
-## 7. Limitações Atuais e Evolução Planejada
+## Troubleshooting registrado
 
-* **Limitação intencional:** os switches estão isolados (todas as 24 portas de cada `2950-24` estão ocupadas) e cada par de VLANs no mesmo switch compartilha o mesmo bloco `/27`, atendendo ao escopo básico de segmentação L2 deste laboratório.
-* **Próximo passo:** liberar portas ou adotar switches com *uplinks*, configurar enlaces *trunk* (`802.1Q`) e adicionar um roteador ou switch L3 para roteamento inter-VLAN, atribuindo uma sub-rede exclusiva para cada uma das 8 VLANs (por exemplo, 8 blocos `/27` ou `/28`).
+Durante a validação do setor de **Infraestrutura (`VLAN 40`)**, o computador `PC0(1)(3)` (porta `FastEthernet0/23` do `Switch5`) retornou `DHCP request failed.` e o aviso `No Functional Ports.` no teste com o envelope. Após voltar do modo `Simulation` para `Realtime` e confirmar que a porta estava em `Access / VLAN 40`, a falha persistia em `Desktop → IP Configuration`; o problema foi corrigido alternando `Static` → `DHCP` em `Config → FastEthernet0` e renovando novamente em `Desktop → IP Configuration`.
 
-## Estrutura de Arquivos
+## Próximo passo (v3)
 
-* `1.pkt` — topologia no Cisco Packet Tracer
-* `README.md` — documentação do laboratório
-* `topologia.png`, `switch2-portas-vlan.png`, `switch3-vlan-database.png`, `compras-dhcp-server6.png`, `compras-dhcp-server7.png` — capturas de tela
+Ativar o roteamento entre VLANs em **Camada 3** (substituindo o `Switch0` por um switch Layer 3 `3560-24PS` ou adicionando um roteador no formato *Router-on-a-Stick*), assumindo os gateways já reservados (`.1`, `.33`, `.65` e `.97`) para permitir comunicação entre os setores sem alterar os servidores DHCP.
